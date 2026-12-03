@@ -1,6 +1,6 @@
 # 轻分屏 v0.3.0
 
-轻量 macOS 菜单栏窗口管理器。使用原生 Swift/AppKit，浅蓝色界面、独立三窗图标。没有账号、网络请求或第三方运行时。运行入口：`~/Applications/轻分屏.app`。
+轻量 macOS 菜单栏窗口管理器。使用原生 Swift/AppKit，不需要账号、网络或第三方运行时。仓库不含编译好的应用，请先按下方步骤构建，再从 Finder 打开生成的 `轻分屏.app`。
 
 ## 日常使用
 
@@ -20,9 +20,9 @@
 
 应用设置必须显示实际权限已生效，系统开关开启本身不能证明应用已获授权。
 
-在「系统设置 → 隐私与安全性 → 辅助功能」添加本应用。当前系统可能把该面板显示为「设备控制和数据访问」。如果旧版本条目已开启，但应用仍提示等待权限，请先退出应用，移除旧条目，再添加 `~/Applications/轻分屏.app`，开启后重新打开应用。
+只有要实际移动窗口时才需要在「系统设置 → 隐私与安全性 → 辅助功能」添加刚构建的应用。部分系统版本可能将该面板显示为「设备控制和数据访问」。如果旧条目已开启但应用仍提示等待权限，请先退出应用，移除对应旧条目，再添加你实际打开的 `轻分屏.app`，开启后重新打开应用。
 
-本机版本采用 ad-hoc 签名，未经 Apple 公证。重新编译会改变签名，macOS 可能要求重新授权。应用只检查实际权限；不会修改 TCC 数据库、重置或自行授予权限。未授权时不会调整窗口。
+本机版本采用 ad-hoc 签名，未经 Apple 公证。重新编译会改变签名，macOS 可能要求重新授权。应用可以打开系统授权面板并检查权限，但不会修改 TCC 数据库、重置权限或自行授权。未授权时不会调整窗口。
 
 ## 限制与恢复
 
@@ -32,28 +32,29 @@
 
 自动发现主要使用系统窗口通知，另每 3 秒核对一次屏上窗口成员。不会在每次轮询时反复写入尺寸。AX 调用在主线程执行，响应慢的应用仍可能造成短暂卡顿。Stage Manager、跨 Space、系统原生平铺及所有第三方应用的组合尚未完成实际兼容性验证。
 
-最多保存 30 批撤销、80 个窗口的原始位置，以及每个显示器最近 80 个窗口的顺序；只存内存，退出后清空。设置只保存开关、快捷键、间距和忽略列表。不会采集或上传窗口正文、键盘输入和截图。本机已按用户要求加入系统「登录时打开」。可在「系统设置 → 通用 → 登录项与扩展」关闭。
+最多保存 30 批撤销、80 个窗口的原始位置，以及每个显示器最近 80 个窗口的顺序；只存内存，退出后清空。设置保存在本机，包含开关、快捷键、间距和忽略列表。应用注册快捷键，不记录或上传输入内容、窗口正文或截图。构建和启动不会自动注册登录项。如果你手动添加过，可在「系统设置 → 通用 → 登录项与扩展」移除。
 
 ## 源码与构建
 
-Apple Silicon；编译目标 macOS 13+，当前测试系统为 macOS 27.0.1 / arm64。需要 Command Line Tools 自带 Swift；无需 npm、Node、Electron 或 Xcode 项目。
+在 Apple Silicon Mac 上用 Command Line Tools 提供的 Swift 编译，构建目标为 macOS 13 或更新版本。本地测试另需 Python 3；不需要 npm、Node、Electron 或 Xcode 项目。下面的命令从仓库根目录运行。
 
 ```sh
-./scripts/test.sh
-./scripts/integration.sh
-./scripts/auto-integration.sh
-./scripts/control-integration.sh /tmp/qingfenping-control-test-new
-./scripts/build.sh "$HOME/Applications/轻分屏.app"
+./scripts/check.sh
+build_dir=$(mktemp -d)
+./scripts/build.sh "$build_dir/轻分屏.app"
+printf '%s\n' "$build_dir/轻分屏.app"
 ```
 
-编译前先退出当前应用。两个集成脚本只操作自己创建的专用 Fixture 窗口，结束后关闭测试进程。测试宿主的辅助功能权限与独立应用权限分开验收。不要给 `--fixture-pid` 传入普通应用 PID；它只接受专用测试程序，格式错误会退出。
+- [`scripts/check.sh`](scripts/check.sh) 先检查全部 Swift 源码的类型，再运行布局、快捷键、窗口筛选和脚本的合成测试。它不启动应用，不需要辅助功能权限，也不会改动已安装的应用。[仅运行测试](scripts/test.sh) 会略过整仓类型检查。
+- [`scripts/build.sh`](scripts/build.sh) 生成临时应用包，检查 `Info.plist` 和本地 ad-hoc 签名。不安装或启动应用。省略路径时写入仓库的 `dist/轻分屏.app`。准备实际使用时，从 Finder 打开生成的应用；替换已安装版本前先退出它，替换后可能需要重新授权。
+- [窗口集成](scripts/integration.sh)、[自动排列集成](scripts/auto-integration.sh) 和 [自动开关集成](scripts/control-integration.sh) 会打开专用测试窗口，需要可交互的 macOS 会话和能控制窗口的测试宿主。第三个脚本还要求传入一个尚不存在的绝对目录。这些检查和独立应用的权限、真实快捷键及多屏行为需要分别验收。不要手动将普通应用的 PID 传给 `--fixture-pid`。入口只检查 PID 是否为正整数，不会验证它是否指向测试程序。
 
 ## 设计、REA 与审核
 
-已实际查看 Magnet 官方 App Store 的设置界面截图，采用菜单栏入口、原生控件和小字号列表的结构。默认面板只保留自动、撤销和手动入口，设置隐藏详细指令。Claude 提供设计提案，Codex 根据用户明确选择的持续自动模式实施。图标使用 OpenAI 原生绘图工具生成，记录见 `Assets/README.md`。
+已实际查看 Magnet 官方 App Store 的设置界面截图，采用菜单栏入口、原生控件和小字号列表的结构。默认面板只保留自动、撤销和手动入口，设置隐藏详细指令。Claude 提供设计提案，Codex 根据用户明确选择的持续自动模式实施。图标使用 OpenAI 原生绘图工具生成，记录见 [图标说明](Assets/README.md)。
 
-[REA](https://github.com/morluto/rea) 已用于首版开发分析：读取官方原生 AX 桥接实现，使用 rea-agents 6.7.0 的 inspect-macho 分析首版产物；原始结果保留在 evidence。该结果不代表 v0.2 二进制。REA 没有打包进应用，临时依赖已清理。
+[REA](https://github.com/morluto/rea) 已用于首版开发分析：读取官方原生 AX 桥接实现，使用 rea-agents 6.7.0 的 inspect-macho 分析首版产物；原始结果属于历史验收材料，未随本仓分发。该结果不代表 v0.2 二进制。REA 没有打包进应用，临时依赖已清理。
 
 未安装、逆向或复制 Magnet 二进制，不使用它的品牌、图标或代码。参照来源：[Magnet 官方](https://magnet.crowdcafe.com/)、[官方 App Store](https://apps.apple.com/us/app/magnet/id441258766?mt=12)。
 
-v0.3.0 修复重启时恢复自动模式，以及关闭自动后拖边吸附仍可能移动窗口的问题。本轮验收见 `docs/ACCEPTANCE-v0.3.0.md`；`docs/ACCEPTANCE-v0.2.1.md` 为旧版当时的检查记录，不能代替本次重启反馈。首轮 Claude 的 REVISE 与后续修复复审分别保留，不把模型意见等同于真实运行结果。旧版记录 `docs/ACCEPTANCE.md` 仅适用于 v0.1。
+v0.3.0 修复重启时恢复自动模式，以及关闭自动后拖边吸附仍可能移动窗口的问题。历史实机检查及未覆盖范围见 [v0.3.0 验收](docs/ACCEPTANCE-v0.3.0.md)。[v0.2.1](docs/ACCEPTANCE-v0.2.1.md) 和 [v0.1](docs/ACCEPTANCE.md) 记录各自版本，不能代替当前构建的实测。首轮 Claude 的 REVISE 与后续复审分别保留，模型意见不等同于运行结果。
