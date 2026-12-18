@@ -58,3 +58,20 @@ printf '%s\n' "$build_dir/轻分屏.app"
 未安装、逆向或复制 Magnet 二进制，不使用它的品牌、图标或代码。参照来源：[Magnet 官方](https://magnet.crowdcafe.com/)、[官方 App Store](https://apps.apple.com/us/app/magnet/id441258766?mt=12)。
 
 v0.3.0 修复重启时恢复自动模式，以及关闭自动后拖边吸附仍可能移动窗口的问题。历史实机检查及未覆盖范围见 [v0.3.0 验收](docs/ACCEPTANCE-v0.3.0.md)。[v0.2.1](docs/ACCEPTANCE-v0.2.1.md) 和 [v0.1](docs/ACCEPTANCE.md) 记录各自版本，不能代替当前构建的实测。首轮 Claude 的 REVISE 与后续复审分别保留，模型意见不等同于运行结果。
+
+## 目录结构
+
+```text
+.
+├── Sources/      # 原生 Swift/AppKit 源码（窗口引擎、自动布局、快捷键、菜单栏 UI）
+├── Tests/        # Swift 单元测试、集成测试夹具与脚本安全测试
+├── scripts/      # 构建 (build.sh)、全量检查 (check.sh) 与集成测试脚本
+├── Assets/       # 应用图标与生成说明
+├── docs/         # PRD、技术文档与各版本验收记录
+├── HANDOFF.md    # 项目交接记录
+└── LICENSE       # MIT 开源许可证
+```
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE) 开源。
